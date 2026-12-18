@@ -3,7 +3,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\
 function getApiBaseUrl() {
   if (!API_BASE_URL) {
     throw new Error(
-      'API base URL is not configured. Set VITE_API_BASE_URL in frontend/.env.'
+      'API base URL is not configured. Set VITE_API_BASE_URL in .env.'
     )
   }
   return API_BASE_URL
@@ -105,5 +105,47 @@ export async function submitSurveyResponse(surveyId, answers) {
   return {
     submissionId: data?.submissionId ?? null,
     message: data?.message ?? 'Response submitted successfully.',
+  }
+}
+
+/**
+ * Create a new survey.
+ * Payload shape:
+ * {
+ *   title: string,
+ *   questions: Array<{
+ *     questionId: string,
+ *     text: string,
+ *     type: 'multiple-choice',
+ *     options: string[]
+ *   }>
+ * }
+ */
+export async function createSurvey({ title, questions }) {
+  const baseUrl = getApiBaseUrl()
+  const response = await fetch(`${baseUrl}/surveys`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ title, questions }),
+  })
+
+  const data = await parseJsonSafe(response)
+
+  if (!response.ok) {
+    const fallback = `Failed to create survey (${response.status}).`
+    const error = new Error(getErrorMessage(data, fallback))
+    error.status = response.status
+    throw error
+  }
+
+  return {
+    surveyId: data?.surveyId ?? data?.id ?? null,
+    shareUrl: data?.shareUrl ?? null,
+    title: data?.title ?? title,
+    questions: Array.isArray(data?.questions) ? data.questions : questions,
+    message: data?.message ?? 'Survey created successfully.',
   }
 }
