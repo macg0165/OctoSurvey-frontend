@@ -37,6 +37,7 @@ function App() {
           <Route path="/s/:surveyId" element={<TakeSurvey />} />
           <Route path="/create-survey" element={<CreateSurvey />} />
           <Route path="/results" element={<Results />} />
+          <Route path="/r/:surveyId" element={<Results />} />
           <Route
             path="*"
             element={

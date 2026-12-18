@@ -149,3 +149,51 @@ export async function createSurvey({ title, questions }) {
     message: data?.message ?? 'Survey created successfully.',
   }
 }
+
+/**
+ * Fetch aggregated results for a survey.
+ * Expected shape:
+ * {
+ *   surveyId: string,
+ *   totalResponses: number,
+ *   results: Array<{
+ *     questionId: string,
+ *     answers: Record<string, number>
+ *   }>
+ * }
+ */
+export async function getSurveyResults(surveyId, { signal } = {}) {
+  const baseUrl = getApiBaseUrl()
+  const response = await fetch(
+    `${baseUrl}/surveys/${encodeURIComponent(surveyId)}/results`,
+    {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+      },
+      signal,
+    }
+  )
+
+  const data = await parseJsonSafe(response)
+
+  if (!response.ok) {
+    const fallback =
+      response.status === 404
+        ? 'Survey not found.'
+        : `Failed to load survey results (${response.status}).`
+    const error = new Error(getErrorMessage(data, fallback))
+    error.status = response.status
+    throw error
+  }
+
+  if (!data || typeof data !== 'object' || !Array.isArray(data.results)) {
+    throw new Error('Received an invalid results payload from the server.')
+  }
+
+  return {
+    surveyId: data.surveyId ?? surveyId,
+    totalResponses: Number(data.totalResponses) || 0,
+    results: data.results,
+  }
+}
